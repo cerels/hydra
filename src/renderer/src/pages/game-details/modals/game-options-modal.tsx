@@ -1488,6 +1488,7 @@ export function GameOptionsModal({
                     <LinuxLaunchSection
                       key={`${game.shop}:${game.objectId}`}
                       game={game}
+                      protonName={linuxCompatibility?.protonName}
                       onSaved={updateGame}
                     />
                   )}

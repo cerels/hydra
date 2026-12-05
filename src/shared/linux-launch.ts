@@ -15,3 +15,18 @@ export const MAX_LINUX_LAUNCH_VALUE_LENGTH = 4096;
 
 export const isValidLinuxEnvName = (name: string) =>
   LINUX_ENV_NAME_PATTERN.test(name);
+
+/** Proton builds that honour the extra PROTON_* switches (upscaler upgrades, OptiScaler). */
+export type LinuxProtonFamily = "ge-proton" | "proton-cachyos" | "other";
+
+export const detectLinuxProtonFamily = (
+  protonName: string | null | undefined
+): LinuxProtonFamily => {
+  if (!protonName) return "other";
+  if (/cachyos/i.test(protonName)) return "proton-cachyos";
+  if (/GE-Proton/i.test(protonName)) return "ge-proton";
+  return "other";
+};
+
+export const isProtonForkFamily = (family: LinuxProtonFamily) =>
+  family !== "other";

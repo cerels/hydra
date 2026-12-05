@@ -2,9 +2,11 @@ import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useToast } from "@renderer/hooks";
+import { detectLinuxProtonFamily } from "@shared";
 import type { LibraryGame, LinuxLaunchSettings } from "@types";
 
 import { EnvVariablesCard } from "./env-variables-card";
+import { ProtonOptionsCard } from "./proton-options-card";
 import { WrappersCard } from "./wrappers-card";
 
 import "./linux-launch-section.scss";
@@ -16,6 +18,8 @@ export interface LinuxLaunchCardProps {
 
 interface LinuxLaunchSectionProps {
   game: LibraryGame;
+  /** Name of the Proton build the game will launch with. */
+  protonName?: string | null;
   onSaved: () => void;
 }
 
@@ -25,6 +29,7 @@ interface LinuxLaunchSectionProps {
  */
 export function LinuxLaunchSection({
   game,
+  protonName,
   onSaved,
 }: Readonly<LinuxLaunchSectionProps>) {
   const { t } = useTranslation("game_details");
@@ -63,7 +68,7 @@ export function LinuxLaunchSection({
       <div className="game-options-modal__header">
         <h2>
           {t("linux_launch_title", {
-            defaultValue: "Environment and wrappers",
+            defaultValue: "Proton launch options",
           })}
         </h2>
         <h4 className="game-options-modal__header-description">
@@ -74,6 +79,11 @@ export function LinuxLaunchSection({
         </h4>
       </div>
 
+      <ProtonOptionsCard
+        settings={settings}
+        onChange={handleChange}
+        protonFamily={detectLinuxProtonFamily(protonName)}
+      />
       <EnvVariablesCard settings={settings} onChange={handleChange} />
       <WrappersCard settings={settings} onChange={handleChange} />
     </div>

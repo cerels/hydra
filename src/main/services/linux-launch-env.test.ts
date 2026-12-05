@@ -38,6 +38,7 @@ const loadModule = (): typeof LinuxLaunchEnv => {
 const {
   applyLinuxWrappers,
   buildLinuxLaunchOverrides,
+  protonOptionsToEnv,
   sanitizeLinuxLaunchSettings,
 } = loadModule();
 
@@ -148,7 +149,23 @@ describe("sanitizeLinuxLaunchSettings", () => {
       {
         envVariables: [{ key: "DXVK_HUD", value: "fps" }],
         wrappers: [{ command: "strace", args: "-f" }],
+        proton: {},
       }
+    );
+  });
+
+  it("keeps only known Proton switches and non-default modes", () => {
+    assert.deepEqual(
+      sanitizeLinuxLaunchSettings({
+        proton: {
+          wayland: true,
+          wow64: "yes",
+          hdr: "force",
+          nvapi: "auto",
+          unknown: true,
+        },
+      }).proton,
+      { wayland: true, hdr: "force" }
     );
   });
 
@@ -159,5 +176,99 @@ describe("sanitizeLinuxLaunchSettings", () => {
     );
     const result = sanitizeLinuxLaunchSettings({ envVariables: many });
     assert.equal(result.envVariables?.length, MAX_LINUX_ENV_VARIABLES);
+  });
+});
+
+describe("protonOptionsToEnv", () => {
+  it("maps the common switches", () => {
+    assert.deepEqual(
+      protonOptionsToEnv(
+        {
+          wayland: true,
+          wow64: true,
+          disableFsync: true,
+          showFps: true,
+          hdr: "force",
+          nvapi: "off",
+        },
+        "other"
+      ),
+      {
+        PROTON_ENABLE_WAYLAND: "1",
+        PROTON_USE_WOW64: "1",
+        PROTON_NO_FSYNC: "1",
+        DXVK_HUD: "fps",
+        PROTON_ENABLE_HDR: "1",
+        DXVK_HDR: "1",
+        PROTON_DISABLE_NVAPI: "1",
+      }
+    );
+  });
+
+  it("uses the CachyOS switch to disable NTSync", () => {
+    assert.deepEqual(
+      protonOptionsToEnv({ disableNtsync: true }, "proton-cachyos"),
+      { PROTON_USE_NTSYNC: "0" }
+    );
+    assert.deepEqual(protonOptionsToEnv({ disableNtsync: true }, "ge-proton"), {
+      PROTON_NO_NTSYNC: "1",
+    });
+  });
+
+  it("only sends upscaler switches to GE-Proton and Proton-CachyOS", () => {
+    const options = { dlssUpgrade: true, fsr4Upgrade: true, optiScaler: true };
+    assert.deepEqual(protonOptionsToEnv(options, "other"), {});
+    assert.deepEqual(protonOptionsToEnv(options, "ge-proton"), {
+      PROTON_DLSS_UPGRADE: "1",
+      PROTON_STREAMLINE_UPGRADE: "1",
+      PROTON_FSR4_UPGRADE: "1",
+      PROTON_USE_OPTISCALER: "1",
+    });
+  });
+
+  it("turns HDR off and forces NVAPI", () => {
+    assert.deepEqual(
+      protonOptionsToEnv({ hdr: "off", nvapi: "force" }, "other"),
+      {
+        DXVK_HDR: "0",
+        PROTON_FORCE_NVAPI: "1",
+        PROTON_ENABLE_NVAPI: "1",
+      }
+    );
+  });
+});
+
+describe("buildLinuxLaunchOverrides with Proton switches", () => {
+  it("detects the Proton family from the build path", () => {
+    const { env } = buildLinuxLaunchOverrides(
+      { proton: { fsr4Upgrade: true, disableNtsync: true } },
+      {
+        protonPath: "/home/me/.steam/compatibilitytools.d/proton-cachyos-10.0/",
+      },
+      "linux"
+    );
+    assert.deepEqual(env, {
+      PROTON_USE_NTSYNC: "0",
+      PROTON_FSR4_UPGRADE: "1",
+    });
+  });
+
+  it("lets a table variable override a switch", () => {
+    const { env } = buildLinuxLaunchOverrides(
+      {
+        proton: { showFps: true },
+        envVariables: [{ key: "DXVK_HUD", value: "full" }],
+      },
+      {},
+      "linux"
+    );
+    assert.deepEqual(env, { DXVK_HUD: "full" });
+  });
+
+  it("ignores switches outside Linux", () => {
+    assert.deepEqual(
+      buildLinuxLaunchOverrides({ proton: { wayland: true } }, {}, "win32").env,
+      {}
+    );
   });
 });
