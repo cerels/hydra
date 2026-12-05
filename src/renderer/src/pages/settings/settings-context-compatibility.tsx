@@ -270,7 +270,6 @@ export function SettingsContextCompatibility() {
                   setSelectedDefaultProtonPath(value);
                   updateUserPreferences({ defaultProtonPath: value || null });
                 }}
-                radioName="default-proton-version"
                 autoLabel={protonVersionAutoLabel}
                 autoSourceDescription={protonSourceUmuDefault}
                 steamSourceDescription={protonSourceSteam}

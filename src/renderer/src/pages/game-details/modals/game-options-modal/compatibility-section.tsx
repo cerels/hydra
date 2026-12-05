@@ -286,7 +286,6 @@ export function CompatibilitySettingsSection({
           versions={protonVersions}
           selectedPath={selectedProtonPath}
           onChange={onChangeProtonVersion}
-          radioName={`proton-version-${game.objectId}`}
           autoLabel={protonVersionAutoLabel}
           autoSourceDescription={effectiveProtonName ?? protonSourceUmuDefault}
           steamSourceDescription={protonSourceSteam}
