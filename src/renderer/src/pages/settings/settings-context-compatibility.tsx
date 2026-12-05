@@ -16,6 +16,8 @@ import { DesktopDownloadIcon, LinkExternalIcon } from "@primer/octicons-react";
 import { logger } from "@renderer/logger";
 import { Tooltip } from "react-tooltip";
 
+import { LinuxLaunchDefaults } from "./linux-launch-defaults";
+
 import "./settings-context-compatibility.scss";
 import "./settings-general.scss";
 
@@ -383,6 +385,8 @@ export function SettingsContextCompatibility() {
                 )}
               </div>
             </div>
+
+            <LinuxLaunchDefaults />
           </div>
         </div>
       )}

@@ -260,6 +260,8 @@ export interface UserPreferences {
   protonInstallTarget?: "steam" | "hydra";
   autoRunMangohud?: boolean;
   autoRunGamemode?: boolean;
+  /** Linux only: launch settings for games that have none of their own. */
+  linuxLaunchDefaults?: LinuxLaunchSettings | null;
   hideClassicsBookmark?: boolean;
   classicsUseHeroLayout?: boolean;
   hideLibraryGameBadges?: boolean;

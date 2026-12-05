@@ -1111,7 +1111,7 @@ contextBridge.exposeInMainWorld("electron", {
   updateGameLinuxLaunchSettings: (
     shop: GameShop,
     objectId: string,
-    settings: LinuxLaunchSettings
+    settings: LinuxLaunchSettings | null
   ) =>
     ipcRenderer.invoke(
       "updateGameLinuxLaunchSettings",

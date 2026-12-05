@@ -955,6 +955,10 @@
     "linux_launch_umu_game_id_invalid": "Use letters, digits, '.', '_' or '-'",
     "linux_launch_disable_protonfixes": "Disable umu game fixes",
     "linux_launch_verbose_logs": "Verbose Wine, DXVK and VKD3D logs",
+    "linux_launch_using_defaults": "Using the defaults from Settings > Compatibility. Changing anything here gives this game its own settings.",
+    "linux_launch_using_own": "This game has its own settings.",
+    "linux_launch_reset_defaults": "Use the defaults",
+    "linux_launch_fork_only_defaults": "Only applied to games running on GE-Proton or Proton-CachyOS.",
     "proton_version_auto": "Auto (global default, installed Proton-CachyOS/GE/UMU, or umu default)",
     "proton_source_umu_default": "umu default selection",
     "proton_source_steam": "Installed by Steam",
@@ -1351,6 +1355,8 @@
     "extraction_pkg_keys_unavailable_description": "Connect to the internet to extract a PKG for the first time."
   },
   "settings": {
+    "linux_launch_defaults_title": "Default Proton launch options",
+    "linux_launch_defaults_description": "Used by every game that has no launch options of its own. A game's own options replace these completely.",
     "rpcs3_config_title": "RPCS3 configuration folder",
     "rpcs3_config_description": "Hydra found more than one RPCS3 configuration folder. Choose the one this RPCS3 installation uses.",
     "shadps4_data_dir_title": "shadPS4 data folder",

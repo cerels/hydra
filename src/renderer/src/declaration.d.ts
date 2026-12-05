@@ -429,7 +429,7 @@ declare global {
     updateGameLinuxLaunchSettings: (
       shop: GameShop,
       objectId: string,
-      settings: LinuxLaunchSettings
+      settings: LinuxLaunchSettings | null
     ) => Promise<LinuxLaunchSettings | null>;
     isGamescopeAvailable: () => Promise<boolean>;
     isGamemodeAvailable: () => Promise<boolean>;

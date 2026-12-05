@@ -15,7 +15,9 @@ const updateGameLinuxLaunchSettings = async (
   const game = await gamesSublevel.get(gameKey);
   if (!game) return null;
 
-  const linuxLaunch = sanitizeLinuxLaunchSettings(settings);
+  // null goes back to the app-wide defaults.
+  const linuxLaunch =
+    settings === null ? null : sanitizeLinuxLaunchSettings(settings);
   await updateGameRecord(gameKey, { linuxLaunch });
   return linuxLaunch;
 };

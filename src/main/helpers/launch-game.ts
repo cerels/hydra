@@ -53,6 +53,7 @@ import { findSystemBinary } from "./find-system-binary";
 import {
   applyLinuxWrappers,
   buildLinuxLaunchOverrides,
+  resolveEffectiveLinuxLaunchSettings,
   type LinuxLaunchOverrides,
 } from "@main/services/linux-launch-env";
 import {
@@ -498,9 +499,18 @@ const getLinuxLaunchOverrides = async (
   protonPath: string | null
 ): Promise<LinuxLaunchOverrides> => {
   const game = await gamesSublevel.get(gameKey).catch(() => undefined);
-  const overrides = buildLinuxLaunchOverrides(game?.linuxLaunch, {
+  const userPreferences = await db
+    .get<string, UserPreferences | null>(levelKeys.userPreferences, {
+      valueEncoding: "json",
+    })
+    .catch(() => null);
+  const settings = resolveEffectiveLinuxLaunchSettings(
+    game?.linuxLaunch,
+    userPreferences?.linuxLaunchDefaults
+  );
+  const overrides = buildLinuxLaunchOverrides(settings, {
     protonPath,
-    gamescopePath: game?.linuxLaunch?.gamescope?.enabled
+    gamescopePath: settings?.gamescope?.enabled
       ? findSystemBinary("gamescope")
       : null,
   });

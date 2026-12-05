@@ -41,6 +41,7 @@ const {
   buildLinuxLaunchOverrides,
   gamescopeArgs,
   protonOptionsToEnv,
+  resolveEffectiveLinuxLaunchSettings,
   sanitizeLinuxLaunchSettings,
 } = loadModule();
 
@@ -448,5 +449,31 @@ describe("advanced options", () => {
       DRI_PRIME: "1",
     });
     assert.deepEqual(buildLinuxLaunchOverrides(settings, {}, "win32").env, {});
+  });
+});
+
+describe("resolveEffectiveLinuxLaunchSettings", () => {
+  const defaults = { proton: { wayland: true } };
+
+  it("uses the app-wide defaults when the game has no settings", () => {
+    assert.deepEqual(
+      resolveEffectiveLinuxLaunchSettings(null, defaults)?.proton,
+      { wayland: true }
+    );
+  });
+
+  it("uses the game's own settings as a whole when it has them", () => {
+    const game = { proton: { wow64: true } };
+    assert.equal(resolveEffectiveLinuxLaunchSettings(game, defaults), game);
+  });
+
+  it("sanitizes stored defaults and returns null without any", () => {
+    assert.deepEqual(
+      resolveEffectiveLinuxLaunchSettings(undefined, {
+        proton: { wayland: "yes" },
+      })?.proton,
+      {}
+    );
+    assert.equal(resolveEffectiveLinuxLaunchSettings(undefined, null), null);
   });
 });

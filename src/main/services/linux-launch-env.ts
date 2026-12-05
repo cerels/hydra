@@ -351,6 +351,18 @@ export const sanitizeLinuxLaunchSettings = (
   };
 };
 
+/**
+ * A game's own settings replace the app-wide defaults as a whole, like
+ * Heroic: defaults only apply to games that were never customised.
+ */
+export const resolveEffectiveLinuxLaunchSettings = (
+  gameSettings: LinuxLaunchSettings | null | undefined,
+  defaults: unknown
+): LinuxLaunchSettings | null => {
+  if (gameSettings) return gameSettings;
+  return defaults ? sanitizeLinuxLaunchSettings(defaults) : null;
+};
+
 export const buildLinuxLaunchOverrides = (
   settings: LinuxLaunchSettings | null | undefined,
   context: LinuxLaunchContext = {},

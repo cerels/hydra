@@ -15,7 +15,8 @@ type ProtonFlag = {
 }[keyof LinuxProtonOptions];
 
 interface ProtonOptionsCardProps extends LinuxLaunchCardProps {
-  protonFamily: LinuxProtonFamily;
+  /** Unknown for app-wide defaults: then the fork-only rows stay enabled. */
+  protonFamily?: LinuxProtonFamily;
 }
 
 /** Heroic's "Graphics & translation" and "Performance" Proton switches. */
@@ -26,7 +27,8 @@ export function ProtonOptionsCard({
 }: Readonly<ProtonOptionsCardProps>) {
   const { t } = useTranslation("game_details");
   const options = settings.proton ?? {};
-  const forkOnly = !isProtonForkFamily(protonFamily);
+  const forkOnly =
+    protonFamily !== undefined && !isProtonForkFamily(protonFamily);
 
   const set = (patch: Partial<LinuxProtonOptions>) =>
     void onChange({ proton: { ...options, ...patch } });
@@ -119,6 +121,14 @@ export function ProtonOptionsCard({
           {t("linux_launch_fork_only", {
             defaultValue:
               "Needs GE-Proton or Proton-CachyOS. Pick one in Proton version above.",
+          })}
+        </p>
+      )}
+      {protonFamily === undefined && (
+        <p className="linux-launch-section__hint">
+          {t("linux_launch_fork_only_defaults", {
+            defaultValue:
+              "Only applied to games running on GE-Proton or Proton-CachyOS.",
           })}
         </p>
       )}
