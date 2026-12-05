@@ -15,6 +15,7 @@ import "./catalogue";
 import "./chat";
 import "./cloud-save";
 import "./compatibility";
+import "./compatibility/linux-launch";
 import "./connectivity";
 import "./download-sources";
 import "./friends";

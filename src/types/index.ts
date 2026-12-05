@@ -1161,6 +1161,7 @@ export * from "./ludusavi.types";
 export * from "./how-long-to-beat.types";
 export * from "./level.types";
 export * from "./proton-manager.types";
+export * from "./linux-launch.types";
 export * from "./theme.types";
 export * from "./emulator.types";
 export * from "./retroarch.types";

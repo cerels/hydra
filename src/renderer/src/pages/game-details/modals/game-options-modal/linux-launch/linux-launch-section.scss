@@ -1,0 +1,43 @@
+@use "../../../../../scss/globals.scss";
+
+.linux-launch-section {
+  display: flex;
+  flex-direction: column;
+  gap: calc(globals.$spacing-unit * 1.5);
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: globals.$spacing-unit;
+    padding: calc(globals.$spacing-unit * 1.5);
+    background-color: globals.$dark-background-color;
+    border: 1px solid globals.$border-color;
+    border-radius: 8px;
+  }
+
+  &__card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(globals.$spacing-unit * 2);
+  }
+
+  &__label {
+    color: globals.$muted-color;
+    font-weight: 600;
+  }
+
+  &__hint,
+  &__empty {
+    margin: 4px 0 0;
+    color: globals.$subtle-color;
+    font-size: globals.$small-font-size;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto;
+    align-items: start;
+    gap: globals.$spacing-unit;
+  }
+}

@@ -2,6 +2,7 @@ import type { Downloader } from "@shared";
 import type { GameShop } from "./game.types";
 import type { DownloadStatus } from "./download.types";
 import type { ClassicsDisc } from "./emulator.types";
+import type { LinuxLaunchSettings } from "./linux-launch.types";
 import type {
   ScreenshotGamepadButton,
   ScreenshotHotkeyBinding,
@@ -95,6 +96,8 @@ export interface Game extends LibraryCatalogueMetadata {
   launchOptions?: string | null;
   autoRunMangohud?: boolean | null;
   autoRunGamemode?: boolean | null;
+  /** Linux only: env vars, wrappers and Proton options for this game. */
+  linuxLaunch?: LinuxLaunchSettings | null;
   favorite?: boolean;
   isHiddenFromOthers?: boolean;
   isConcealed?: boolean;

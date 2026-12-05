@@ -9,6 +9,7 @@ import { logsPath } from "@main/constants";
 import { logger } from "./logger";
 import type { ProtonVersion } from "@types";
 import { resolveLaunchCommand } from "@main/helpers/resolve-launch-command";
+import { applyLinuxWrappers } from "./linux-launch-env";
 import { evaluateUmuPrefixPreparation } from "./umu-prefix-preparation";
 import { Wine } from "./wine";
 import { getSteamLibraryFolders } from "./steam";
@@ -601,6 +602,10 @@ export class Umu {
       launchOptions?: string | null;
       useMangohud?: boolean;
       useGamemode?: boolean;
+      /** Linux launch settings: env vars, applied before launch options. */
+      extraEnv?: Record<string, string>;
+      /** Linux launch settings: wrapper commands, outermost first. */
+      outerWrappers?: string[][];
       onStatus?: UmuStatusListener;
       wasGameDetected?: () => boolean;
       onExit?: (exitCode: number | null) => void;
@@ -617,18 +622,27 @@ export class Umu {
     const executableArgs = pythonPath
       ? [umuBinaryPath, executablePath, ...launchParameters]
       : [executablePath, ...launchParameters];
-    const resolvedLaunchCommand = resolveLaunchCommand({
+    const launchOptionsCommand = resolveLaunchCommand({
       baseCommand: executableToSpawn,
       baseArgs: executableArgs,
       launchOptions: options?.launchOptions,
       wrapperCommands: [...(options?.useGamemode ? ["gamemoderun"] : [])],
     });
+    const resolvedLaunchCommand = {
+      ...launchOptionsCommand,
+      ...applyLinuxWrappers(
+        launchOptionsCommand.command,
+        launchOptionsCommand.args,
+        options?.outerWrappers ?? []
+      ),
+    };
 
     fs.mkdirSync(path.dirname(umuLogPath), { recursive: true });
     ensureExecutablePermission(umuBinaryPath);
 
     const launchEnv = {
       ...buildUmuLaunchEnv(options),
+      ...options?.extraEnv,
       ...resolvedLaunchCommand.env,
     };
     const launchCommand = formatLaunchCommand(

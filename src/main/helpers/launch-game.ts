@@ -50,6 +50,11 @@ import { isGamemodeAvailable } from "./is-gamemode-available";
 import { isMangohudAvailable } from "./is-mangohud-available";
 import { resolveLaunchCommand } from "./resolve-launch-command";
 import {
+  applyLinuxWrappers,
+  buildLinuxLaunchOverrides,
+  type LinuxLaunchOverrides,
+} from "@main/services/linux-launch-env";
+import {
   buildWindowsBatchCommand,
   isWindowsBatchFile,
 } from "./windows-batch-command";
@@ -228,10 +233,11 @@ const launchWithWine = async (
   launchOptions?: string | null,
   useMangohud = false,
   useGamemode = false,
-  winePrefixPath?: string | null
+  winePrefixPath?: string | null,
+  linuxOverrides?: LinuxLaunchOverrides
 ): Promise<boolean> => {
   const workingDirectory = path.dirname(executablePath);
-  const resolvedLaunchCommand = resolveLaunchCommand({
+  const launchOptionsCommand = resolveLaunchCommand({
     baseCommand: "wine",
     baseArgs: [executablePath],
     launchOptions,
@@ -240,6 +246,14 @@ const launchWithWine = async (
       ...(useMangohud ? ["mangohud"] : []),
     ],
   });
+  const resolvedLaunchCommand = {
+    ...launchOptionsCommand,
+    ...applyLinuxWrappers(
+      launchOptionsCommand.command,
+      launchOptionsCommand.args,
+      linuxOverrides?.wrappers ?? []
+    ),
+  };
 
   return await new Promise<boolean>((resolve) => {
     const processRef = spawn(
@@ -253,6 +267,7 @@ const launchWithWine = async (
         env: {
           ...process.env,
           ...(winePrefixPath ? { WINEPREFIX: winePrefixPath } : {}),
+          ...linuxOverrides?.env,
           ...resolvedLaunchCommand.env,
         },
       }
@@ -475,6 +490,26 @@ const cleanupStaleCompatibilityProcesses = async (
   }
 };
 
+/** Per-game Linux launch settings (env vars, wrappers); empty off Linux. */
+const getLinuxLaunchOverrides = async (
+  gameKey: string,
+  objectId: string,
+  protonPath: string | null
+): Promise<LinuxLaunchOverrides> => {
+  const game = await gamesSublevel.get(gameKey).catch(() => undefined);
+  const overrides = buildLinuxLaunchOverrides(game?.linuxLaunch, {
+    protonPath,
+  });
+  if (overrides.ignoredKeys.length > 0) {
+    CompatLog.warn(
+      "launch",
+      `Ignored env variables managed by Hydra: ${overrides.ignoredKeys.join(", ")}`,
+      objectId
+    );
+  }
+  return overrides;
+};
+
 const launchWindowsBinaryOnLinux = async (
   gameKey: string,
   objectId: string,
@@ -488,6 +523,11 @@ const launchWindowsBinaryOnLinux = async (
   const reportUmuStatus = createUmuStatusReporter(gameKey);
   let umuFailureMessage = "umu-run failed to launch the game";
   void UmuUpdater.checkForUpdates();
+  const linuxOverrides = await getLinuxLaunchOverrides(
+    gameKey,
+    objectId,
+    protonPath
+  );
 
   try {
     const pid = await Umu.launchExecutable(parsedPath, [], {
@@ -497,6 +537,8 @@ const launchWindowsBinaryOnLinux = async (
       launchOptions,
       useGamemode,
       useMangohud,
+      extraEnv: linuxOverrides.env,
+      outerWrappers: linuxOverrides.wrappers,
       onStatus: reportUmuStatus,
       wasGameDetected: () => wasGameLauncherGameDetected(gameKey),
     });
@@ -515,7 +557,8 @@ const launchWindowsBinaryOnLinux = async (
     launchOptions,
     useMangohud,
     useGamemode,
-    winePrefixPath
+    winePrefixPath,
+    linuxOverrides
   );
 
   if (launchedWithWine) {

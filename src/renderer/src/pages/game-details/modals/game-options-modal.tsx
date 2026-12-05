@@ -70,6 +70,7 @@ import { logger } from "@renderer/logger";
 import { GameOptionsSidebar } from "./game-options-modal/sidebar";
 import { GeneralSettingsSection } from "./game-options-modal/general-section";
 import { CompatibilitySettingsSection } from "./game-options-modal/compatibility-section";
+import { LinuxLaunchSection } from "./game-options-modal/linux-launch/linux-launch-section";
 import { DownloadsSettingsSection } from "./game-options-modal/downloads-section";
 import { DangerZoneSection } from "./game-options-modal/danger-zone-section";
 import { HydraCloudLegacySettingsSection } from "./game-options-modal/hydra-cloud-section";
@@ -1455,33 +1456,42 @@ export function GameOptionsModal({
               )}
             {selectedCategory === "compatibility" &&
               shouldShowWinePrefixConfiguration && (
-                <CompatibilitySettingsSection
-                  game={game}
-                  displayedWinePrefixPath={displayedWinePrefixPath}
-                  winePrefixPlaceholder={
-                    game.shop === "epic"
-                      ? t("epic_compatibility_automatic")
-                      : undefined
-                  }
-                  effectiveProtonName={linuxCompatibility?.protonName}
-                  protonVersions={protonVersions}
-                  selectedProtonPath={selectedProtonPath}
-                  autoRunGamemode={autoRunGamemode}
-                  autoRunMangohud={autoRunMangohud}
-                  globalAutoRunGamemode={globalAutoRunGamemode}
-                  globalAutoRunMangohud={globalAutoRunMangohud}
-                  gamemodeAvailable={gamemodeAvailable}
-                  mangohudAvailable={mangohudAvailable}
-                  winetricksAvailable={winetricksAvailable}
-                  gamemodeSiteUrl={GAMEMODE_SITE_URL}
-                  mangohudSiteUrl={MANGOHUD_SITE_URL}
-                  onChangeWinePrefixPath={handleChangeWinePrefixPath}
-                  onClearWinePrefixPath={handleClearWinePrefixPath}
-                  onOpenWinetricks={handleOpenWinetricks}
-                  onChangeGamemodeState={handleChangeGamemodeState}
-                  onChangeMangohudState={handleChangeMangohudState}
-                  onChangeProtonVersion={handleChangeProtonVersion}
-                />
+                <>
+                  <CompatibilitySettingsSection
+                    game={game}
+                    displayedWinePrefixPath={displayedWinePrefixPath}
+                    winePrefixPlaceholder={
+                      game.shop === "epic"
+                        ? t("epic_compatibility_automatic")
+                        : undefined
+                    }
+                    effectiveProtonName={linuxCompatibility?.protonName}
+                    protonVersions={protonVersions}
+                    selectedProtonPath={selectedProtonPath}
+                    autoRunGamemode={autoRunGamemode}
+                    autoRunMangohud={autoRunMangohud}
+                    globalAutoRunGamemode={globalAutoRunGamemode}
+                    globalAutoRunMangohud={globalAutoRunMangohud}
+                    gamemodeAvailable={gamemodeAvailable}
+                    mangohudAvailable={mangohudAvailable}
+                    winetricksAvailable={winetricksAvailable}
+                    gamemodeSiteUrl={GAMEMODE_SITE_URL}
+                    mangohudSiteUrl={MANGOHUD_SITE_URL}
+                    onChangeWinePrefixPath={handleChangeWinePrefixPath}
+                    onClearWinePrefixPath={handleClearWinePrefixPath}
+                    onOpenWinetricks={handleOpenWinetricks}
+                    onChangeGamemodeState={handleChangeGamemodeState}
+                    onChangeMangohudState={handleChangeMangohudState}
+                    onChangeProtonVersion={handleChangeProtonVersion}
+                  />
+                  {game.shop !== "epic" && (
+                    <LinuxLaunchSection
+                      key={`${game.shop}:${game.objectId}`}
+                      game={game}
+                      onSaved={updateGame}
+                    />
+                  )}
+                </>
               )}
             {selectedCategory === "downloads" && showDownloadSettings && (
               <DownloadsSettingsSection

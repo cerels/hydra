@@ -158,6 +158,7 @@ import type {
   ResolveEpicCloudSaveConflictPayload,
   EpicLaunchOptions,
   EpicLinuxCompatibility,
+  LinuxLaunchSettings,
 } from "@types";
 import type { AxiosProgressEvent } from "axios";
 
@@ -425,6 +426,11 @@ declare global {
       objectId: string,
       autoRunGamemode: boolean
     ) => Promise<void>;
+    updateGameLinuxLaunchSettings: (
+      shop: GameShop,
+      objectId: string,
+      settings: LinuxLaunchSettings
+    ) => Promise<LinuxLaunchSettings | null>;
     isGamemodeAvailable: () => Promise<boolean>;
     isSteamAppExecutable: (
       appId: string,

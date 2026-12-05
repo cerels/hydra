@@ -118,6 +118,7 @@ import type {
   LocalScreenshotDraft,
   LocalScreenshotUploadOptions,
   ScreenshotUploadProgress,
+  LinuxLaunchSettings,
 } from "@types";
 import type { AuthPage, Downloader } from "@shared";
 import { NATIVE_WINDOW_DECORATIONS_ARGUMENT } from "../shared/window-layout";
@@ -1107,6 +1108,17 @@ contextBridge.exposeInMainWorld("electron", {
     autoRunGamemode: boolean
   ) =>
     ipcRenderer.invoke("toggleGameGamemode", shop, objectId, autoRunGamemode),
+  updateGameLinuxLaunchSettings: (
+    shop: GameShop,
+    objectId: string,
+    settings: LinuxLaunchSettings
+  ) =>
+    ipcRenderer.invoke(
+      "updateGameLinuxLaunchSettings",
+      shop,
+      objectId,
+      settings
+    ) as Promise<LinuxLaunchSettings | null>,
   isGamemodeAvailable: () => ipcRenderer.invoke("isGamemodeAvailable"),
   isSteamAppExecutable: (appId: string, executablePath: string) =>
     ipcRenderer.invoke("isSteamAppExecutable", appId, executablePath),
