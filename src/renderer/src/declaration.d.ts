@@ -584,6 +584,7 @@ declare global {
     /* Proton manager */
     getProtonManagerState: () => Promise<ProtonManagerState>;
     listInstalledProtonTools: () => Promise<InstalledProtonTool[]>;
+    getPreferredProtonPath: () => Promise<string | null>;
     listProtonReleases: (
       flavor: ProtonFlavor,
       force?: boolean

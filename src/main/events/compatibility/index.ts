@@ -38,6 +38,10 @@ registerEvent("getProtonManagerState", () => ProtonManager.getState());
 
 registerEvent("listInstalledProtonTools", () => ProtonManager.listInstalled());
 
+registerEvent("getPreferredProtonPath", () =>
+  ProtonManager.findPreferredInstalled()
+);
+
 registerEvent(
   "listProtonReleases",
   withErrorLog(

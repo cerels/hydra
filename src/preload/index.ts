@@ -1308,6 +1308,8 @@ contextBridge.exposeInMainWorld("electron", {
   getProtonManagerState: () => ipcRenderer.invoke("getProtonManagerState"),
   listInstalledProtonTools: () =>
     ipcRenderer.invoke("listInstalledProtonTools"),
+  getPreferredProtonPath: () =>
+    ipcRenderer.invoke("getPreferredProtonPath") as Promise<string | null>,
   listProtonReleases: (flavor: ProtonFlavor, force?: boolean) =>
     ipcRenderer.invoke("listProtonReleases", flavor, force),
   installProtonRelease: (flavor: ProtonFlavor, tag: string) =>

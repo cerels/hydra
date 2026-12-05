@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { ProtonVersion } from "@types";
 import { SelectField } from "../select-field/select-field";
+import { getPathBasename } from "./use-auto-proton-option";
 import "./proton-path-picker.scss";
 
 export interface ProtonPathPickerProps {
@@ -33,9 +34,6 @@ const getProtonSourceDescription = (
 
   return steamSourceDescription;
 };
-
-const getPathBasename = (path: string) =>
-  path.split("/").findLast((segment) => segment.length > 0) ?? path;
 
 export function ProtonPathPicker({
   versions,

@@ -1,10 +1,12 @@
 import { useTranslation } from "react-i18next";
+import { useAppSelector } from "@renderer/hooks";
 
 import {
   Button,
   CheckboxField,
   Link,
   ProtonPathPicker,
+  useAutoProtonOption,
   TextField,
 } from "@renderer/components";
 import type { LibraryGame, ProtonVersion } from "@types";
@@ -86,15 +88,13 @@ export function CompatibilitySettingsSection({
     globalAutoRunMangohud
   );
 
-  const protonVersionAutoLabel = t("proton_version_auto", {
-    ns: ["game_details", "settings"],
-    defaultValue: "Auto (global default or umu default)",
-  });
-
-  const protonSourceUmuDefault = t("proton_source_umu_default", {
-    ns: ["game_details", "settings"],
-    defaultValue: "umu default selection",
-  });
+  const defaultProtonPath = useAppSelector(
+    (state) => state.userPreferences.value?.defaultProtonPath ?? null
+  );
+  const autoProtonOption = useAutoProtonOption(
+    protonVersions,
+    defaultProtonPath
+  );
 
   const protonSourceSteam = t("proton_source_steam", {
     ns: ["game_details", "settings"],
@@ -286,8 +286,10 @@ export function CompatibilitySettingsSection({
           versions={protonVersions}
           selectedPath={selectedProtonPath}
           onChange={onChangeProtonVersion}
-          autoLabel={protonVersionAutoLabel}
-          autoSourceDescription={effectiveProtonName ?? protonSourceUmuDefault}
+          autoLabel={autoProtonOption.label}
+          autoSourceDescription={
+            effectiveProtonName ?? autoProtonOption.description
+          }
           steamSourceDescription={protonSourceSteam}
           compatibilityToolsSourceDescription={protonSourceCompatibilityTools}
         />

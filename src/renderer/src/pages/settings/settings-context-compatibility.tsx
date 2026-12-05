@@ -7,6 +7,7 @@ import {
   CheckboxField,
   Link,
   ProtonPathPicker,
+  useAutoProtonOption,
   TextField,
 } from "@renderer/components";
 import { settingsContext } from "@renderer/context";
@@ -161,13 +162,7 @@ export function SettingsContextCompatibility() {
     }
   }, [protonVersions, protonVersionsLoaded, selectedDefaultProtonPath]);
 
-  const protonVersionAutoLabel = t("proton_version_auto", {
-    ns: ["settings", "game_details"],
-  });
-
-  const protonSourceUmuDefault = t("proton_source_umu_default", {
-    ns: ["settings", "game_details"],
-  });
+  const autoProtonOption = useAutoProtonOption(protonVersions);
 
   const protonSourceSteam = t("proton_source_steam", {
     ns: ["settings", "game_details"],
@@ -270,8 +265,8 @@ export function SettingsContextCompatibility() {
                   setSelectedDefaultProtonPath(value);
                   updateUserPreferences({ defaultProtonPath: value || null });
                 }}
-                autoLabel={protonVersionAutoLabel}
-                autoSourceDescription={protonSourceUmuDefault}
+                autoLabel={autoProtonOption.label}
+                autoSourceDescription={autoProtonOption.description}
                 steamSourceDescription={protonSourceSteam}
                 compatibilityToolsSourceDescription={
                   protonSourceCompatibilityTools
