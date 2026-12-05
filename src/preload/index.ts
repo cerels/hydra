@@ -1119,6 +1119,8 @@ contextBridge.exposeInMainWorld("electron", {
       objectId,
       settings
     ) as Promise<LinuxLaunchSettings | null>,
+  isGamescopeAvailable: () =>
+    ipcRenderer.invoke("isGamescopeAvailable") as Promise<boolean>,
   isGamemodeAvailable: () => ipcRenderer.invoke("isGamemodeAvailable"),
   isSteamAppExecutable: (appId: string, executablePath: string) =>
     ipcRenderer.invoke("isSteamAppExecutable", appId, executablePath),

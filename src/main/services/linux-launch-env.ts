@@ -3,10 +3,15 @@ import type {
   LinuxLaunchEnvVariable,
   LinuxLaunchSettings,
   LinuxLaunchWrapper,
+  LinuxGamescopeOptions,
+  LinuxGamescopeUpscaler,
+  LinuxGamescopeWindowMode,
   LinuxProtonOptions,
   LinuxTriState,
 } from "@types";
 import {
+  MAX_GAMESCOPE_DIMENSION,
+  MAX_GAMESCOPE_FPS,
   MAX_LINUX_ENV_VARIABLES,
   MAX_LINUX_LAUNCH_VALUE_LENGTH,
   MAX_LINUX_WRAPPERS,
@@ -26,6 +31,8 @@ import {
 export interface LinuxLaunchContext {
   /** Proton build the game will run with, when known. */
   protonPath?: string | null;
+  /** Resolved gamescope binary, or null when it isn't installed. */
+  gamescopePath?: string | null;
 }
 
 export interface LinuxLaunchOverrides {
@@ -34,12 +41,15 @@ export interface LinuxLaunchOverrides {
   wrappers: string[][];
   /** Env keys that were dropped because Hydra manages them. */
   ignoredKeys: string[];
+  /** Tools that were enabled but not found, so they were left out. */
+  missingTools: string[];
 }
 
 const EMPTY_OVERRIDES: LinuxLaunchOverrides = {
   env: {},
   wrappers: [],
   ignoredKeys: [],
+  missingTools: [],
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -111,6 +121,117 @@ const sanitizeProtonOptions = (value: unknown): LinuxProtonOptions => {
   return options;
 };
 
+const GAMESCOPE_UPSCALERS: ReadonlySet<string> = new Set([
+  "none",
+  "fsr",
+  "nis",
+  "integer",
+  "stretch",
+]);
+const GAMESCOPE_WINDOW_MODES: ReadonlySet<string> = new Set([
+  "windowed",
+  "fullscreen",
+  "borderless",
+]);
+const GAMESCOPE_FLAGS = [
+  "enabled",
+  "hdr",
+  "adaptiveSync",
+  "forceGrabCursor",
+] as const satisfies readonly (keyof LinuxGamescopeOptions)[];
+
+const toBoundedInteger = (value: unknown, max: number): number | undefined =>
+  typeof value === "number" &&
+  Number.isInteger(value) &&
+  value > 0 &&
+  value <= max
+    ? value
+    : undefined;
+
+const sanitizeGamescopeOptions = (value: unknown): LinuxGamescopeOptions => {
+  if (!isRecord(value)) return {};
+
+  const options: LinuxGamescopeOptions = {};
+  for (const flag of GAMESCOPE_FLAGS) {
+    if (value[flag] === true) options[flag] = true;
+  }
+  for (const key of [
+    "gameWidth",
+    "gameHeight",
+    "outputWidth",
+    "outputHeight",
+  ] as const) {
+    const dimension = toBoundedInteger(value[key], MAX_GAMESCOPE_DIMENSION);
+    if (dimension !== undefined) options[key] = dimension;
+  }
+  for (const key of ["fpsLimit", "fpsLimitUnfocused"] as const) {
+    const fps = toBoundedInteger(value[key], MAX_GAMESCOPE_FPS);
+    if (fps !== undefined) options[key] = fps;
+  }
+  if (
+    typeof value.upscaler === "string" &&
+    GAMESCOPE_UPSCALERS.has(value.upscaler)
+  ) {
+    options.upscaler = value.upscaler as LinuxGamescopeUpscaler;
+  }
+  if (
+    typeof value.windowMode === "string" &&
+    GAMESCOPE_WINDOW_MODES.has(value.windowMode)
+  ) {
+    options.windowMode = value.windowMode as LinuxGamescopeWindowMode;
+  }
+  const extraArgs = toBoundedString(value.extraArgs)?.trim();
+  if (extraArgs) options.extraArgs = extraArgs;
+  return options;
+};
+
+/** Builds the gamescope argv (ending in "--") the same way Heroic does. */
+export const gamescopeArgs = (
+  options: LinuxGamescopeOptions,
+  binary = "gamescope"
+): string[] => {
+  const args = [binary];
+  const pair = (flag: string, value: number | undefined) => {
+    if (value !== undefined) args.push(flag, String(value));
+  };
+
+  pair("-w", options.gameWidth);
+  pair("-h", options.gameHeight);
+  pair("-W", options.outputWidth);
+  pair("-H", options.outputHeight);
+
+  switch (options.upscaler) {
+    case "fsr":
+      args.push("-F", "fsr");
+      break;
+    case "nis":
+      args.push("-F", "nis");
+      break;
+    case "integer":
+      args.push("-S", "integer");
+      break;
+    case "stretch":
+      args.push("-S", "stretch");
+      break;
+    default:
+      break;
+  }
+
+  if (options.windowMode === "fullscreen") args.push("-f");
+  if (options.windowMode === "borderless") args.push("-b");
+
+  pair("-r", options.fpsLimit);
+  pair("-o", options.fpsLimitUnfocused);
+
+  if (options.forceGrabCursor) args.push("--force-grab-cursor");
+  if (options.hdr) args.push("--hdr-enabled");
+  if (options.adaptiveSync) args.push("--adaptive-sync");
+  if (options.extraArgs) args.push(...stringArgv(options.extraArgs));
+
+  args.push("--");
+  return args;
+};
+
 /** Maps Proton switches to env vars the same way Heroic's launcher does. */
 export const protonOptionsToEnv = (
   options: LinuxProtonOptions | undefined,
@@ -173,6 +294,7 @@ export const sanitizeLinuxLaunchSettings = (
     envVariables: sanitizeEnvVariables(input.envVariables),
     wrappers: sanitizeWrappers(input.wrappers),
     proton: sanitizeProtonOptions(input.proton),
+    gamescope: sanitizeGamescopeOptions(input.gamescope),
   };
 };
 
@@ -199,11 +321,23 @@ export const buildLinuxLaunchOverrides = (
     env[key] = value;
   }
 
-  const wrappers = (settings.wrappers ?? [])
+  const userWrappers = (settings.wrappers ?? [])
     .filter(({ command }) => command.trim().length > 0)
     .map(({ command, args }) => [command.trim(), ...stringArgv(args ?? "")]);
 
-  return { env, wrappers, ignoredKeys };
+  // Gamescope is always the outermost wrapper, as in Heroic.
+  const wrappers: string[][] = [];
+  const missingTools: string[] = [];
+  if (settings.gamescope?.enabled) {
+    if (context.gamescopePath) {
+      wrappers.push(gamescopeArgs(settings.gamescope, context.gamescopePath));
+    } else {
+      missingTools.push("gamescope");
+    }
+  }
+  wrappers.push(...userWrappers);
+
+  return { env, wrappers, ignoredKeys, missingTools };
 };
 
 /** Prefixes a command with wrapper commands, outermost first. */

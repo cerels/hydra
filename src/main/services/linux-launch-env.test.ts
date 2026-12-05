@@ -38,6 +38,7 @@ const loadModule = (): typeof LinuxLaunchEnv => {
 const {
   applyLinuxWrappers,
   buildLinuxLaunchOverrides,
+  gamescopeArgs,
   protonOptionsToEnv,
   sanitizeLinuxLaunchSettings,
 } = loadModule();
@@ -52,7 +53,12 @@ describe("buildLinuxLaunchOverrides", () => {
       {},
       "win32"
     );
-    assert.deepEqual(overrides, { env: {}, wrappers: [], ignoredKeys: [] });
+    assert.deepEqual(overrides, {
+      env: {},
+      wrappers: [],
+      ignoredKeys: [],
+      missingTools: [],
+    });
   });
 
   it("does nothing without settings", () => {
@@ -150,6 +156,7 @@ describe("sanitizeLinuxLaunchSettings", () => {
         envVariables: [{ key: "DXVK_HUD", value: "fps" }],
         wrappers: [{ command: "strace", args: "-f" }],
         proton: {},
+        gamescope: {},
       }
     );
   });
@@ -269,6 +276,117 @@ describe("buildLinuxLaunchOverrides with Proton switches", () => {
     assert.deepEqual(
       buildLinuxLaunchOverrides({ proton: { wayland: true } }, {}, "win32").env,
       {}
+    );
+  });
+});
+
+describe("gamescope", () => {
+  const full = {
+    enabled: true,
+    gameWidth: 1280,
+    gameHeight: 720,
+    outputWidth: 2560,
+    outputHeight: 1440,
+    upscaler: "fsr" as const,
+    windowMode: "fullscreen" as const,
+    fpsLimit: 60,
+    fpsLimitUnfocused: 10,
+    forceGrabCursor: true,
+    hdr: true,
+    adaptiveSync: true,
+    extraArgs: `--mangoapp --expose-wayland`,
+  };
+
+  it("builds the argv in Heroic's order and ends with --", () => {
+    assert.deepEqual(gamescopeArgs(full, "/usr/bin/gamescope"), [
+      "/usr/bin/gamescope",
+      "-w",
+      "1280",
+      "-h",
+      "720",
+      "-W",
+      "2560",
+      "-H",
+      "1440",
+      "-F",
+      "fsr",
+      "-f",
+      "-r",
+      "60",
+      "-o",
+      "10",
+      "--force-grab-cursor",
+      "--hdr-enabled",
+      "--adaptive-sync",
+      "--mangoapp",
+      "--expose-wayland",
+      "--",
+    ]);
+  });
+
+  it("uses the scaler flag for integer and stretch, -b for borderless", () => {
+    assert.deepEqual(
+      gamescopeArgs({ upscaler: "integer", windowMode: "borderless" }),
+      ["gamescope", "-S", "integer", "-b", "--"]
+    );
+    assert.deepEqual(gamescopeArgs({ upscaler: "stretch" }), [
+      "gamescope",
+      "-S",
+      "stretch",
+      "--",
+    ]);
+  });
+
+  it("wraps outside the user's wrappers when installed", () => {
+    const { wrappers, missingTools } = buildLinuxLaunchOverrides(
+      {
+        gamescope: { enabled: true, fpsLimit: 30 },
+        wrappers: [{ command: "obs-gamecapture", args: "" }],
+      },
+      { gamescopePath: "/usr/bin/gamescope" },
+      "linux"
+    );
+    assert.deepEqual(wrappers, [
+      ["/usr/bin/gamescope", "-r", "30", "--"],
+      ["obs-gamecapture"],
+    ]);
+    assert.deepEqual(missingTools, []);
+  });
+
+  it("launches without it and reports when not installed", () => {
+    const { wrappers, missingTools } = buildLinuxLaunchOverrides(
+      { gamescope: { enabled: true } },
+      { gamescopePath: null },
+      "linux"
+    );
+    assert.deepEqual(wrappers, []);
+    assert.deepEqual(missingTools, ["gamescope"]);
+  });
+
+  it("is ignored when disabled", () => {
+    const { wrappers } = buildLinuxLaunchOverrides(
+      { gamescope: { enabled: false, fpsLimit: 30 } },
+      { gamescopePath: "/usr/bin/gamescope" },
+      "linux"
+    );
+    assert.deepEqual(wrappers, []);
+  });
+
+  it("sanitizes numbers and choices", () => {
+    assert.deepEqual(
+      sanitizeLinuxLaunchSettings({
+        gamescope: {
+          enabled: true,
+          gameWidth: 1920.5,
+          gameHeight: -1,
+          outputWidth: 99999,
+          fpsLimit: 144,
+          upscaler: "magic",
+          windowMode: "borderless",
+          extraArgs: "  ",
+        },
+      }).gamescope,
+      { enabled: true, fpsLimit: 144, windowMode: "borderless" }
     );
   });
 });

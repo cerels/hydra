@@ -34,6 +34,35 @@ export interface LinuxProtonOptions {
   optiScaler?: boolean;
 }
 
+export type LinuxGamescopeUpscaler =
+  | "none"
+  | "fsr"
+  | "nis"
+  | "integer"
+  | "stretch";
+
+export type LinuxGamescopeWindowMode = "windowed" | "fullscreen" | "borderless";
+
+/** Runs the game inside a gamescope session, like Heroic's Gamescope tab. */
+export interface LinuxGamescopeOptions {
+  enabled?: boolean;
+  /** Resolution the game renders at (-w/-h). */
+  gameWidth?: number;
+  gameHeight?: number;
+  /** Resolution of the gamescope window (-W/-H). */
+  outputWidth?: number;
+  outputHeight?: number;
+  upscaler?: LinuxGamescopeUpscaler;
+  windowMode?: LinuxGamescopeWindowMode;
+  fpsLimit?: number;
+  fpsLimitUnfocused?: number;
+  hdr?: boolean;
+  adaptiveSync?: boolean;
+  forceGrabCursor?: boolean;
+  /** Extra gamescope arguments, split like a shell would. */
+  extraArgs?: string;
+}
+
 /**
  * Per-game launch tuning for games Hydra runs through Proton on Linux.
  * Never read or written on other platforms.
@@ -42,4 +71,5 @@ export interface LinuxLaunchSettings {
   envVariables?: LinuxLaunchEnvVariable[];
   wrappers?: LinuxLaunchWrapper[];
   proton?: LinuxProtonOptions;
+  gamescope?: LinuxGamescopeOptions;
 }

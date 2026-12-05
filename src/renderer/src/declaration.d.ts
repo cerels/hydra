@@ -431,6 +431,7 @@ declare global {
       objectId: string,
       settings: LinuxLaunchSettings
     ) => Promise<LinuxLaunchSettings | null>;
+    isGamescopeAvailable: () => Promise<boolean>;
     isGamemodeAvailable: () => Promise<boolean>;
     isSteamAppExecutable: (
       appId: string,

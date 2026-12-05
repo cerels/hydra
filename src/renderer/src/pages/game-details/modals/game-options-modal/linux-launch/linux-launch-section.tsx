@@ -6,6 +6,7 @@ import { detectLinuxProtonFamily } from "@shared";
 import type { LibraryGame, LinuxLaunchSettings } from "@types";
 
 import { EnvVariablesCard } from "./env-variables-card";
+import { GamescopeCard } from "./gamescope-card";
 import { ProtonOptionsCard } from "./proton-options-card";
 import { WrappersCard } from "./wrappers-card";
 
@@ -84,6 +85,7 @@ export function LinuxLaunchSection({
         onChange={handleChange}
         protonFamily={detectLinuxProtonFamily(protonName)}
       />
+      <GamescopeCard settings={settings} onChange={handleChange} />
       <EnvVariablesCard settings={settings} onChange={handleChange} />
       <WrappersCard settings={settings} onChange={handleChange} />
     </div>

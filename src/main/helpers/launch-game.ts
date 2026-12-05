@@ -49,6 +49,7 @@ import {
 import { isGamemodeAvailable } from "./is-gamemode-available";
 import { isMangohudAvailable } from "./is-mangohud-available";
 import { resolveLaunchCommand } from "./resolve-launch-command";
+import { findSystemBinary } from "./find-system-binary";
 import {
   applyLinuxWrappers,
   buildLinuxLaunchOverrides,
@@ -499,7 +500,17 @@ const getLinuxLaunchOverrides = async (
   const game = await gamesSublevel.get(gameKey).catch(() => undefined);
   const overrides = buildLinuxLaunchOverrides(game?.linuxLaunch, {
     protonPath,
+    gamescopePath: game?.linuxLaunch?.gamescope?.enabled
+      ? findSystemBinary("gamescope")
+      : null,
   });
+  if (overrides.missingTools.length > 0) {
+    CompatLog.warn(
+      "launch",
+      `Not installed, launching without: ${overrides.missingTools.join(", ")}`,
+      objectId
+    );
+  }
   if (overrides.ignoredKeys.length > 0) {
     CompatLog.warn(
       "launch",

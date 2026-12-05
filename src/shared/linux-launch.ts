@@ -12,6 +12,9 @@ export const RESERVED_LINUX_ENV_KEYS: ReadonlySet<string> = new Set([
 export const MAX_LINUX_ENV_VARIABLES = 64;
 export const MAX_LINUX_WRAPPERS = 16;
 export const MAX_LINUX_LAUNCH_VALUE_LENGTH = 4096;
+/** Upper bounds for gamescope resolution and FPS fields. */
+export const MAX_GAMESCOPE_DIMENSION = 16384;
+export const MAX_GAMESCOPE_FPS = 1000;
 
 export const isValidLinuxEnvName = (name: string) =>
   LINUX_ENV_NAME_PATTERN.test(name);
