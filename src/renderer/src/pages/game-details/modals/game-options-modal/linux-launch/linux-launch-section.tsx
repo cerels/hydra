@@ -5,6 +5,7 @@ import { useToast } from "@renderer/hooks";
 import { detectLinuxProtonFamily } from "@shared";
 import type { LibraryGame, LinuxLaunchSettings } from "@types";
 
+import { AdvancedCard } from "./advanced-card";
 import { EnvVariablesCard } from "./env-variables-card";
 import { GamescopeCard } from "./gamescope-card";
 import { ProtonOptionsCard } from "./proton-options-card";
@@ -88,6 +89,7 @@ export function LinuxLaunchSection({
       <GamescopeCard settings={settings} onChange={handleChange} />
       <EnvVariablesCard settings={settings} onChange={handleChange} />
       <WrappersCard settings={settings} onChange={handleChange} />
+      <AdvancedCard settings={settings} onChange={handleChange} />
     </div>
   );
 }

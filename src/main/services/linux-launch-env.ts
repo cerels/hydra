@@ -1,11 +1,13 @@
 import stringArgv from "string-argv";
 import type {
+  LinuxAdvancedOptions,
   LinuxLaunchEnvVariable,
   LinuxLaunchSettings,
   LinuxLaunchWrapper,
   LinuxGamescopeOptions,
   LinuxGamescopeUpscaler,
   LinuxGamescopeWindowMode,
+  LinuxGpuOffload,
   LinuxProtonOptions,
   LinuxTriState,
 } from "@types";
@@ -19,6 +21,7 @@ import {
   detectLinuxProtonFamily,
   isProtonForkFamily,
   isValidLinuxEnvName,
+  normalizeUmuGameId,
   type LinuxProtonFamily,
 } from "../../shared/linux-launch";
 
@@ -232,6 +235,55 @@ export const gamescopeArgs = (
   return args;
 };
 
+const GPU_OFFLOAD_MODES: ReadonlySet<string> = new Set(["mesa", "nvidia"]);
+
+const sanitizeAdvancedOptions = (value: unknown): LinuxAdvancedOptions => {
+  if (!isRecord(value)) return {};
+
+  const options: LinuxAdvancedOptions = {};
+  if (
+    typeof value.gpuOffload === "string" &&
+    GPU_OFFLOAD_MODES.has(value.gpuOffload)
+  ) {
+    options.gpuOffload = value.gpuOffload as LinuxGpuOffload;
+  }
+  const umuGameId =
+    typeof value.umuGameId === "string" ? value.umuGameId.trim() : "";
+  if (normalizeUmuGameId(umuGameId)) options.umuGameId = umuGameId;
+  if (value.disableProtonFixes === true) options.disableProtonFixes = true;
+  if (value.verboseLogs === true) options.verboseLogs = true;
+  return options;
+};
+
+/** Maps GPU offload, UMU and logging options to env vars, like Heroic. */
+export const advancedOptionsToEnv = (
+  options: LinuxAdvancedOptions | undefined
+): Record<string, string> => {
+  if (!options) return {};
+  const env: Record<string, string> = {};
+
+  if (options.gpuOffload === "mesa") {
+    env.DRI_PRIME = "1";
+  } else if (options.gpuOffload === "nvidia") {
+    env.DRI_PRIME = "1";
+    env.__NV_PRIME_RENDER_OFFLOAD = "1";
+    env.__GLX_VENDOR_LIBRARY_NAME = "nvidia";
+    env.__VK_LAYER_NV_optimus = "NVIDIA_only";
+  }
+
+  const gameId = normalizeUmuGameId(options.umuGameId);
+  if (gameId) env.GAMEID = gameId;
+  if (options.disableProtonFixes) env.PROTONFIXES_DISABLE = "1";
+
+  if (options.verboseLogs) {
+    env.WINEDEBUG = "+fixme";
+    env.DXVK_LOG_LEVEL = "info";
+    env.VKD3D_DEBUG = "fixme";
+  }
+
+  return env;
+};
+
 /** Maps Proton switches to env vars the same way Heroic's launcher does. */
 export const protonOptionsToEnv = (
   options: LinuxProtonOptions | undefined,
@@ -295,6 +347,7 @@ export const sanitizeLinuxLaunchSettings = (
     wrappers: sanitizeWrappers(input.wrappers),
     proton: sanitizeProtonOptions(input.proton),
     gamescope: sanitizeGamescopeOptions(input.gamescope),
+    advanced: sanitizeAdvancedOptions(input.advanced),
   };
 };
 
@@ -306,10 +359,13 @@ export const buildLinuxLaunchOverrides = (
   if (platform !== "linux" || !settings) return EMPTY_OVERRIDES;
 
   // Switches first, so a variable typed in the table wins over a toggle.
-  const env: Record<string, string> = protonOptionsToEnv(
-    settings.proton,
-    detectLinuxProtonFamily(protonNameFromPath(context.protonPath))
-  );
+  const env: Record<string, string> = {
+    ...protonOptionsToEnv(
+      settings.proton,
+      detectLinuxProtonFamily(protonNameFromPath(context.protonPath))
+    ),
+    ...advancedOptionsToEnv(settings.advanced),
+  };
   const ignoredKeys: string[] = [];
 
   for (const { key, value } of settings.envVariables ?? []) {

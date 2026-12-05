@@ -63,6 +63,18 @@ export interface LinuxGamescopeOptions {
   extraArgs?: string;
 }
 
+/** Which GPU to render on in hybrid-graphics laptops. */
+export type LinuxGpuOffload = "off" | "mesa" | "nvidia";
+
+/** Heroic's NVIDIA Prime, UMU and verbose log options. */
+export interface LinuxAdvancedOptions {
+  gpuOffload?: LinuxGpuOffload;
+  /** umu-protonfixes id, like "umu-1091500"; a bare Steam app id gets the prefix. */
+  umuGameId?: string;
+  disableProtonFixes?: boolean;
+  verboseLogs?: boolean;
+}
+
 /**
  * Per-game launch tuning for games Hydra runs through Proton on Linux.
  * Never read or written on other platforms.
@@ -72,4 +84,5 @@ export interface LinuxLaunchSettings {
   wrappers?: LinuxLaunchWrapper[];
   proton?: LinuxProtonOptions;
   gamescope?: LinuxGamescopeOptions;
+  advanced?: LinuxAdvancedOptions;
 }

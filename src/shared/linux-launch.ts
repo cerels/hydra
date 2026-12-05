@@ -33,3 +33,18 @@ export const detectLinuxProtonFamily = (
 
 export const isProtonForkFamily = (family: LinuxProtonFamily) =>
   family !== "other";
+
+const UMU_GAME_ID_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
+const STEAM_APP_ID_PATTERN = /^\d+$/;
+
+/**
+ * Normalises a umu GAMEID override: a bare Steam app id becomes "umu-<id>".
+ * Returns null for anything umu wouldn't accept.
+ */
+export const normalizeUmuGameId = (
+  value: string | null | undefined
+): string | null => {
+  const id = value?.trim();
+  if (!id || !UMU_GAME_ID_PATTERN.test(id)) return null;
+  return STEAM_APP_ID_PATTERN.test(id) ? `umu-${id}` : id;
+};

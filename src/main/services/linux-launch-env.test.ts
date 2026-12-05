@@ -36,6 +36,7 @@ const loadModule = (): typeof LinuxLaunchEnv => {
 };
 
 const {
+  advancedOptionsToEnv,
   applyLinuxWrappers,
   buildLinuxLaunchOverrides,
   gamescopeArgs,
@@ -157,6 +158,7 @@ describe("sanitizeLinuxLaunchSettings", () => {
         wrappers: [{ command: "strace", args: "-f" }],
         proton: {},
         gamescope: {},
+        advanced: {},
       }
     );
   });
@@ -388,5 +390,63 @@ describe("gamescope", () => {
       }).gamescope,
       { enabled: true, fpsLimit: 144, windowMode: "borderless" }
     );
+  });
+});
+
+describe("advanced options", () => {
+  it("offloads to the dedicated GPU", () => {
+    assert.deepEqual(advancedOptionsToEnv({ gpuOffload: "mesa" }), {
+      DRI_PRIME: "1",
+    });
+    assert.deepEqual(advancedOptionsToEnv({ gpuOffload: "nvidia" }), {
+      DRI_PRIME: "1",
+      __NV_PRIME_RENDER_OFFLOAD: "1",
+      __GLX_VENDOR_LIBRARY_NAME: "nvidia",
+      __VK_LAYER_NV_optimus: "NVIDIA_only",
+    });
+  });
+
+  it("overrides GAMEID, prefixing bare Steam app ids", () => {
+    assert.deepEqual(advancedOptionsToEnv({ umuGameId: "1091500" }), {
+      GAMEID: "umu-1091500",
+    });
+    assert.deepEqual(advancedOptionsToEnv({ umuGameId: "umu-egs-fn" }), {
+      GAMEID: "umu-egs-fn",
+    });
+    assert.deepEqual(advancedOptionsToEnv({ umuGameId: "bad id;" }), {});
+  });
+
+  it("disables protonfixes and turns on verbose logs", () => {
+    assert.deepEqual(
+      advancedOptionsToEnv({ disableProtonFixes: true, verboseLogs: true }),
+      {
+        PROTONFIXES_DISABLE: "1",
+        WINEDEBUG: "+fixme",
+        DXVK_LOG_LEVEL: "info",
+        VKD3D_DEBUG: "fixme",
+      }
+    );
+  });
+
+  it("sanitizes the options", () => {
+    assert.deepEqual(
+      sanitizeLinuxLaunchSettings({
+        advanced: {
+          gpuOffload: "amd",
+          umuGameId: " 1091500 ",
+          disableProtonFixes: "yes",
+          verboseLogs: true,
+        },
+      }).advanced,
+      { umuGameId: "1091500", verboseLogs: true }
+    );
+  });
+
+  it("is merged into the launch env on Linux only", () => {
+    const settings = { advanced: { gpuOffload: "mesa" as const } };
+    assert.deepEqual(buildLinuxLaunchOverrides(settings, {}, "linux").env, {
+      DRI_PRIME: "1",
+    });
+    assert.deepEqual(buildLinuxLaunchOverrides(settings, {}, "win32").env, {});
   });
 });
